@@ -1,4 +1,4 @@
-# AGENTS.md — Mandor Agent 1.5.0, 38 rules
+# AGENTS.md — Mandor Agent 1.5.1, 38 rules
 
 For any agent reading this file, whatever model you are: the skill
 in `SKILL.md` in this repository is the always-on lead skill. Read

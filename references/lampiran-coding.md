@@ -1,7 +1,7 @@
 # Lampiran Coding Mandor Agent
 
 Dibaca saat tugas coding. 18 topik disiplin coding, digabung atas
-keputusan pemilik 29-30 Des 2026 (mandor 1.5.0), ditulis ulang dengan
+keputusan pemilik 29-30 Des 2026 (mandor 1.5.1), ditulis ulang dengan
 kata sendiri dari bedah adamentwistle/fable-skills (MIT, commit
 23bf309) untuk topik 1 sampai 14, jonax1337/clean-code-skill
 (MIT, hak cipta Jonas Laux) untuk topik 15, 17, dan 18, dan

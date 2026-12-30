@@ -24,13 +24,20 @@ def check(condition, message):
 def read(rel):
     path = ROOT / rel
     check(path.is_file(), f"required file missing: {rel}")
-    return path.read_text(encoding="utf-8", errors="ignore") if path.is_file() else ""
+    if not path.is_file():
+        return ""
+    try:
+        return path.read_bytes().decode("utf-8", errors="strict")
+    except UnicodeDecodeError:
+        check(False, f"required file is not valid UTF-8: {rel}")
+        return ""
 
 
 REQUIRED = [
     "SKILL.md", "README.md", "AGENTS.md", "CHANGELOG.md", "LICENSE",
     "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md",
     "references/lampiran-coding.md", "scripts/cek-struktur.py",
+    "scripts/tes-cek-struktur.py",
     ".github/workflows/ci.yml", ".github/PULL_REQUEST_TEMPLATE.md",
     ".github/ISSUE_TEMPLATE/bug_report.md",
     ".github/ISSUE_TEMPLATE/feature_request.md",
@@ -74,7 +81,13 @@ check(re.search(r"^## " + re.escape(version) + r" ", changelog, re.M) is not Non
 # --- 38 rules and 18 appendix topics, numbered in order, non-trivial. ---
 def check_numbered(text, expected, label):
     parts = re.split(r"^(\d+)\. \*\*([^*]+)\*\*", text, flags=re.M)
-    items = [(int(parts[i]), parts[i + 1], " ".join(parts[i + 2].split()))
+    # An item body is its first line plus indented or blank lines; headings
+    # and closing paragraphs must not pad an emptied item.
+    def body(raw):
+        kept = re.match(r"[^\n]*(?:\n(?:[ \t][^\n]*)?(?=\n|$))*", raw).group(0)
+        return " ".join(kept.split())
+
+    items = [(int(parts[i]), parts[i + 1], body(parts[i + 2]))
              for i in range(1, len(parts), 3)]
     check(len(items) == expected,
           f"{label}: found {len(items)} numbered items, expected {expected}")
@@ -109,24 +122,27 @@ check("not\npure MIT" in readme or "not pure MIT" in readme,
 # --- CI: least privilege, pinned checkout, runs this gate. ---
 check(re.search(r"permissions:\s*\n\s+contents:\s*read\s*$", ci, re.M) is not None,
       "CI permissions must be contents: read")
-check("contents: write" not in ci and "write-all" not in ci,
+check(re.search(r":\s*write\b|write-all", ci) is None,
       "CI permissions are too broad")
-check(re.search(r"uses:\s*actions/checkout@(v\d+|[0-9a-f]{40})\s*$", ci, re.M) is not None,
-      "CI checkout action is not pinned to a version or SHA")
+check(re.search(r"uses:\s*actions/checkout@[0-9a-f]{40}\s*(#.*)?$", ci, re.M) is not None,
+      "CI checkout action is not pinned to a full commit SHA")
 check(re.search(r"^\s*run:\s*python3 scripts/cek-struktur\.py\s*$", ci, re.M) is not None,
       "CI must run python3 scripts/cek-struktur.py")
+check(re.search(r"^\s*run:\s*python3 scripts/tes-cek-struktur\.py\s*$", ci, re.M) is not None,
+      "CI must run python3 scripts/tes-cek-struktur.py")
 check("actions/workflows/ci.yml/badge.svg" in readme, "CI badge missing from README.md")
 
 # --- Secret and personal-identifier scan of every file. ---
 SECRET_PATTERNS = [
-    re.compile(r"ghp_[A-Za-z0-9]{20,}"),
+    re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}"),
     re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
     re.compile(r"AIza[A-Za-z0-9_-]{20,}"),
     re.compile(r"sk-[A-Za-z0-9_-]{20,}"),
     re.compile(r"AKIA[A-Z0-9]{16}"),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----"),
-    re.compile(r"(?i)\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|"
-               r"client[_-]?secret|password|passwd)\s*[:=]\s*[\"']?[^\s\"']{8,}"),
+    re.compile(r"(?i)(?:api[_-]?key|access[_-]?token|auth[_-]?token|"
+               r"client[_-]?secret|password|passwd|token|secret)"
+               r"[\"']?\s*[:=]\s*[\"']?[^\s\"']{8,}"),
     re.compile(r"(?i)authorization\s*:\s*(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]{12,}"),
     re.compile(r"https?://[^\s/@:]+:[^\s/@]{4,}@"),
 ]
@@ -141,16 +157,33 @@ PERSONAL_PATTERNS = [
 ]
 SELF = pathlib.Path(__file__).resolve()
 for path in sorted(ROOT.rglob("*")):
-    if ".git" in path.parts or not path.is_file() or path.resolve() == SELF:
+    if ".git" in path.relative_to(ROOT).parts:
         continue
     rel = path.relative_to(ROOT)
-    check(path.suffix not in {".jks", ".keystore", ".pem", ".key", ".env"},
+    if path.is_symlink():
+        # A symlink must resolve inside the repository; internal targets
+        # are scanned at their real path, links are never followed.
+        try:
+            path.resolve(strict=True).relative_to(ROOT.resolve())
+        except (OSError, RuntimeError, ValueError):
+            check(False, f"symlink escapes repository or is broken: {rel}")
+        continue
+    if not path.is_file():
+        continue
+    # Dotfiles such as ".env" have an empty suffix, so match the name too.
+    check(path.suffix not in {".jks", ".keystore", ".pem", ".key", ".env"}
+          and not re.fullmatch(r"\.env(\..*)?|\.envrc", path.name),
           f"forbidden file type in repository: {rel}")
-    text = path.read_text(encoding="utf-8", errors="ignore")
+    try:
+        text = path.read_bytes().decode("utf-8", errors="strict")
+    except UnicodeDecodeError:
+        check(False, f"file is not valid UTF-8: {rel}")
+        continue
     for pattern in SECRET_PATTERNS:
         check(pattern.search(text) is None,
               f"secret-shaped string in {rel}: {pattern.pattern[:40]}")
-    for pattern in PERSONAL_PATTERNS:
+    # This script holds the personal patterns themselves, so skip only those.
+    for pattern in PERSONAL_PATTERNS if path.resolve() != SELF else []:
         check(pattern.search(text) is None,
               f"personal identifier in {rel}: {pattern.pattern}")
 
