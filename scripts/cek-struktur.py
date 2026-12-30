@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Structure gate for mandor-agent.
+
+Fails hard when consistency breaks: frontmatter, version sync,
+38 rules and 18 appendix topics in order, required files, CI
+permissions, licence notices, and a secret / personal-identifier
+scan of every file in the repository.
+
+Run locally exactly as CI does:  python3 scripts/cek-struktur.py
+"""
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+FAILURES = []
+
+
+def check(condition, message):
+    if not condition:
+        FAILURES.append(message)
+
+
+def read(rel):
+    path = ROOT / rel
+    check(path.is_file(), f"required file missing: {rel}")
+    return path.read_text(encoding="utf-8", errors="ignore") if path.is_file() else ""
+
+
+REQUIRED = [
+    "SKILL.md", "README.md", "AGENTS.md", "CHANGELOG.md", "LICENSE",
+    "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md",
+    "references/lampiran-coding.md", "scripts/cek-struktur.py",
+    ".github/workflows/ci.yml", ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/ISSUE_TEMPLATE/bug_report.md",
+    ".github/ISSUE_TEMPLATE/feature_request.md",
+    ".gitignore",
+]
+
+skill = read("SKILL.md")
+readme = read("README.md")
+agents = read("AGENTS.md")
+changelog = read("CHANGELOG.md")
+appendix = read("references/lampiran-coding.md")
+licence = read("LICENSE")
+ci = read(".github/workflows/ci.yml")
+for rel in REQUIRED:
+    read(rel)
+
+# --- Frontmatter: exactly name, version, description, in order. ---
+m = re.match(r"^---\n(.*?)\n---\n", skill, re.S)
+check(m is not None, "SKILL.md frontmatter is not intact")
+pairs = re.findall(r"^([\w-]+):[ \t]*(.*)$", m.group(1), re.M) if m else []
+check([k for k, _ in pairs] == ["name", "version", "description"],
+      "frontmatter must be exactly name/version/description in order")
+values = dict(pairs)
+check(values.get("name") == "mandor-agent", "frontmatter name must be mandor-agent")
+check(len(values.get("description", "")) >= 80,
+      "frontmatter description is too thin")
+version = values.get("version", "").strip()
+check(re.fullmatch(r"\d+\.\d+\.\d+", version) is not None,
+      f"frontmatter version is not SemVer: {version!r}")
+
+# --- Version synchronisation across active documents. ---
+for name, text in [("README.md", readme), ("AGENTS.md", agents),
+                   ("references/lampiran-coding.md", appendix)]:
+    check(version in text, f"version {version} missing from {name}")
+    for found in re.findall(r"(?<!\d)(\d+\.\d+\.\d+)(?!\d)", text):
+        check(found == version,
+              f"stale version {found} in {name}, expected {version}")
+check(re.search(r"^## " + re.escape(version) + r" ", changelog, re.M) is not None,
+      f"CHANGELOG.md has no entry for {version}")
+
+# --- 38 rules and 18 appendix topics, numbered in order, non-trivial. ---
+def check_numbered(text, expected, label):
+    parts = re.split(r"^(\d+)\. \*\*([^*]+)\*\*", text, flags=re.M)
+    items = [(int(parts[i]), parts[i + 1], " ".join(parts[i + 2].split()))
+             for i in range(1, len(parts), 3)]
+    check(len(items) == expected,
+          f"{label}: found {len(items)} numbered items, expected {expected}")
+    for pos, (number, title, body) in enumerate(items, 1):
+        check(number == pos, f"{label} {pos}: numbered {number}, order broken")
+        check(len(body) >= 60, f"{label} {pos} ({title.strip()}) is too thin")
+
+check_numbered(skill, 38, "rule")
+check_numbered(appendix, 18, "appendix topic")
+for name, text in [("SKILL.md", skill), ("README.md", readme), ("AGENTS.md", agents)]:
+    for n in re.findall(r"(\d+) (?:aturan|rules)", text):
+        check(int(n) == 38, f"rule total {n} in {name}, expected 38")
+
+# --- Core invariants must not be weakened away. ---
+flat_skill = " ".join(skill.lower().split())
+for phrase in ["buat kebohongan sulit", "kebenaran mudah dibuktikan",
+               "kriteria sebelum kerja", "pemeriksa buta",
+               "kritikus pencari kesalahan", "bukti, bukan klaim",
+               "skor jujur per bagian", "cap putaran kritikus 3",
+               "tes regresi wajib gagal dulu"]:
+    check(phrase in flat_skill, f"core invariant missing from SKILL.md: {phrase}")
+
+# --- Licence honesty: MIT plus the CC BY-NC-SA exception. ---
+check("MIT License" in licence and "Copyright" in licence,
+      "LICENSE missing MIT text or copyright")
+check("CC BY-NC-SA 4.0" in licence and "See-Sol-Lab" in licence,
+      "LICENSE missing CC BY-NC-SA 4.0 exception notice")
+check("not pure MIT" in licence, "LICENSE must state the repository is not pure MIT")
+check("not\npure MIT" in readme or "not pure MIT" in readme,
+      "README.md must state the repository is not pure MIT")
+
+# --- CI: least privilege, pinned checkout, runs this gate. ---
+check(re.search(r"permissions:\s*\n\s+contents:\s*read\s*$", ci, re.M) is not None,
+      "CI permissions must be contents: read")
+check("contents: write" not in ci and "write-all" not in ci,
+      "CI permissions are too broad")
+check(re.search(r"uses:\s*actions/checkout@(v\d+|[0-9a-f]{40})\s*$", ci, re.M) is not None,
+      "CI checkout action is not pinned to a version or SHA")
+check(re.search(r"^\s*run:\s*python3 scripts/cek-struktur\.py\s*$", ci, re.M) is not None,
+      "CI must run python3 scripts/cek-struktur.py")
+check("actions/workflows/ci.yml/badge.svg" in readme, "CI badge missing from README.md")
+
+# --- Secret and personal-identifier scan of every file. ---
+SECRET_PATTERNS = [
+    re.compile(r"ghp_[A-Za-z0-9]{20,}"),
+    re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
+    re.compile(r"AIza[A-Za-z0-9_-]{20,}"),
+    re.compile(r"sk-[A-Za-z0-9_-]{20,}"),
+    re.compile(r"AKIA[A-Z0-9]{16}"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----"),
+    re.compile(r"(?i)\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|"
+               r"client[_-]?secret|password|passwd)\s*[:=]\s*[\"']?[^\s\"']{8,}"),
+    re.compile(r"(?i)authorization\s*:\s*(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]{12,}"),
+    re.compile(r"https?://[^\s/@:]+:[^\s/@]{4,}@"),
+]
+# Personal identifiers that must never be published. The maintainer's
+# name as copyright holder in LICENSE/README is intentional and allowed.
+PERSONAL_PATTERNS = [
+    re.compile(r"[\w.+-]+@gmail\.com", re.I),
+    re.compile(r"Jellyfish"),
+    re.compile(r"Eka Hospital", re.I),
+    re.compile(r"/home/hatch"),
+    re.compile(r"workspace/custom-skills"),
+]
+SELF = pathlib.Path(__file__).resolve()
+for path in sorted(ROOT.rglob("*")):
+    if ".git" in path.parts or not path.is_file() or path.resolve() == SELF:
+        continue
+    rel = path.relative_to(ROOT)
+    check(path.suffix not in {".jks", ".keystore", ".pem", ".key", ".env"},
+          f"forbidden file type in repository: {rel}")
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    for pattern in SECRET_PATTERNS:
+        check(pattern.search(text) is None,
+              f"secret-shaped string in {rel}: {pattern.pattern[:40]}")
+    for pattern in PERSONAL_PATTERNS:
+        check(pattern.search(text) is None,
+              f"personal identifier in {rel}: {pattern.pattern}")
+
+if FAILURES:
+    print("FAIL:")
+    for failure in FAILURES:
+        print("-", failure)
+    sys.exit(1)
+print(f"Structure valid: version {version}, 38 rules, 18 appendix topics, "
+      f"{len(REQUIRED)} required files, secret scan clean.")
