@@ -1,7 +1,7 @@
 # mandor-agent
 
 [![CI](https://github.com/flugel100/mandor-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/flugel100/mandor-agent/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.5.0-blue)
+![Version](https://img.shields.io/badge/version-1.5.1-blue)
 ![License: MIT + CC BY-NC-SA 4.0](https://img.shields.io/badge/license-MIT%20%2B%20CC%20BY--NC--SA%204.0-green)
 
 **An always-on lead verification skill for AI agents.** *Mandor* is
@@ -13,7 +13,7 @@ sets done-criteria before work starts, and refuses to call anything
 > **Make lying hard, and truth easy to prove.**
 > (*Buat kebohongan sulit, dan kebenaran mudah dibuktikan.*)
 
-Current version: **1.5.0** — 38 rules, plus an 18-topic coding
+Current version: **1.5.1** — 38 rules, plus an 18-topic coding
 appendix in [`references/lampiran-coding.md`](references/lampiran-coding.md).
 
 ## Why this exists
@@ -94,7 +94,8 @@ scope; then this skill; then other skills.
 ├── references/
 │   └── lampiran-coding.md          # 18-topic coding discipline appendix
 ├── scripts/
-│   └── cek-struktur.py             # structure, version, and secret gate
+│   ├── cek-struktur.py             # structure, version, and secret gate
+│   └── tes-cek-struktur.py         # regression tests for the gate
 ├── .github/
 │   ├── workflows/ci.yml            # CI: runs the gate on push and PR
 │   ├── ISSUE_TEMPLATE/             # bug report and feature request
@@ -113,6 +114,7 @@ its gate script. Validate locally the same way CI does:
 
 ```bash
 python3 scripts/cek-struktur.py
+python3 scripts/tes-cek-struktur.py
 ```
 
 The gate checks frontmatter, version synchronisation across

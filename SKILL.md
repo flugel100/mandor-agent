@@ -1,6 +1,6 @@
 ---
 name: mandor-agent
-version: 1.5.0
+version: 1.5.1
 description: Always-on lead verification skill for AI agents. Applies before other skills on every task and every claim of completion. The supervisor must be at least as capable as the worker, done-criteria are written before work starts, verification is layered and objective, evidence beats claims, reporting is honest, and the owner is the final checker.
 ---
 
@@ -199,8 +199,7 @@ sebelum setiap laporan selesai.
     untuk yang benar-benar menghalangi, berisiko, tidak bisa
     dibalik, atau pendapat pribadi pemilik.
 
-## Coding: ambang dan penegakan (versi 1.5.0, total 38 aturan,
-keputusan pemilik 29 Des 2026, diperketat audit sampai 1.4.0)
+## Coding: ambang dan penegakan (versi 1.5.1, total 38 aturan, keputusan pemilik 29 Des 2026, diperketat audit sampai 1.4.0)
 
 33. **Ambang verifikasi bertingkat.** Satu tugas adalah
     keseluruhan permintaan asli pemilik; subtujuan mewarisi

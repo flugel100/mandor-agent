@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.1 — 2026-12-30
+
+- Gate fixes, nothing loosened. `.env`, `.env.*`, and `.envrc` are now
+  rejected; prefixed (`DB_PASSWORD`, `GITHUB_TOKEN`) and quoted JSON
+  secrets and all `gh?_` tokens are detected; the secret scan now
+  covers the gate script itself; emptied rules or topics can no longer
+  be padded by the following heading or paragraph; any CI `write`
+  permission fails.
+- Added `scripts/tes-cek-struktur.py` (failed on the 1.5.0 gate,
+  passes now) and run it in CI; the gate now requires that CI step.
+- Combined hardening from two independent patch proposals (Claude and
+  GPT): strict UTF-8 decoding fails closed instead of silently
+  dropping bytes, symlinks escaping the repository are rejected,
+  `actions/checkout` is pinned to a full commit SHA, and bare or
+  camelCase `TOKEN=` / `SECRET=` / `myPassword=` assignments are
+  detected.
+- Fixed the broken two-line heading in `SKILL.md`. No rule text changed.
+
 ## 1.5.0 — 2026-12-30
 
 - Public release. The repository is now public so other agent
