@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Structure gate for mandor-agent.
 
-Fails hard when consistency breaks: frontmatter, version sync,
-38 rules and 18 appendix topics in order, required files, CI
+Fails hard when consistency breaks: frontmatter (PyYAML), version
+sync, 26 rules and 18 appendix topics in order, required files, CI
 permissions, licence notices, and a secret / personal-identifier
 scan of every file in the repository.
 
@@ -11,6 +11,11 @@ Run locally exactly as CI does:  python3 scripts/cek-struktur.py
 import pathlib
 import re
 import sys
+
+try:
+    import yaml
+except ImportError:
+    yaml = None
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FAILURES = []
@@ -37,7 +42,8 @@ REQUIRED = [
     "SKILL.md", "README.md", "AGENTS.md", "CHANGELOG.md", "LICENSE",
     "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md",
     "references/lampiran-coding.md", "scripts/cek-struktur.py",
-    "scripts/tes-cek-struktur.py",
+    "scripts/tes-cek-struktur.py", "scripts/kunci-kriteria.py",
+    "scripts/tes-kunci-kriteria.py",
     ".github/workflows/ci.yml", ".github/PULL_REQUEST_TEMPLATE.md",
     ".github/ISSUE_TEMPLATE/bug_report.md",
     ".github/ISSUE_TEMPLATE/feature_request.md",
@@ -55,12 +61,34 @@ for rel in REQUIRED:
     read(rel)
 
 # --- Frontmatter: exactly name, version, description, in order. ---
+check(yaml is not None,
+      "PyYAML is required to validate SKILL.md frontmatter")
 m = re.match(r"^---\n(.*?)\n---\n", skill, re.S)
 check(m is not None, "SKILL.md frontmatter is not intact")
-pairs = re.findall(r"^([\w-]+):[ \t]*(.*)$", m.group(1), re.M) if m else []
+fm_lines = [line for line in m.group(1).splitlines() if line.strip()] if m else []
+pairs = []
+for line in fm_lines:
+    km = re.match(r"^([\w-]+):[ \t]*(.*)$", line)
+    check(km is not None, f"frontmatter line is not key: value: {line!r}")
+    if km:
+        pairs.append((km.group(1), km.group(2)))
 check([k for k, _ in pairs] == ["name", "version", "description"],
       "frontmatter must be exactly name/version/description in order")
-values = dict(pairs)
+loaded = None
+if m and yaml is not None:
+    try:
+        loaded = yaml.safe_load(m.group(1))
+    except yaml.YAMLError as exc:
+        check(False, f"SKILL.md frontmatter is not valid YAML: {exc}")
+check(isinstance(loaded, dict), "SKILL.md frontmatter must be a YAML mapping")
+values = {}
+if isinstance(loaded, dict):
+    check(list(loaded) == ["name", "version", "description"],
+          "frontmatter must be exactly name/version/description in order")
+    for key in ("name", "version", "description"):
+        check(isinstance(loaded.get(key), str),
+              f"frontmatter {key} must be a YAML string")
+        values[key] = loaded.get(key) or ""
 check(values.get("name") == "mandor-agent", "frontmatter name must be mandor-agent")
 check(len(values.get("description", "")) >= 80,
       "frontmatter description is too thin")
@@ -78,7 +106,7 @@ for name, text in [("README.md", readme), ("AGENTS.md", agents),
 check(re.search(r"^## " + re.escape(version) + r" ", changelog, re.M) is not None,
       f"CHANGELOG.md has no entry for {version}")
 
-# --- 38 rules and 18 appendix topics, numbered in order, non-trivial. ---
+# --- 26 rules and 18 appendix topics, numbered in order, non-trivial. ---
 def check_numbered(text, expected, label):
     parts = re.split(r"^(\d+)\. \*\*([^*]+)\*\*", text, flags=re.M)
     # An item body is its first line plus indented or blank lines; headings
@@ -95,11 +123,11 @@ def check_numbered(text, expected, label):
         check(number == pos, f"{label} {pos}: numbered {number}, order broken")
         check(len(body) >= 60, f"{label} {pos} ({title.strip()}) is too thin")
 
-check_numbered(skill, 38, "rule")
+check_numbered(skill, 26, "rule")
 check_numbered(appendix, 18, "appendix topic")
 for name, text in [("SKILL.md", skill), ("README.md", readme), ("AGENTS.md", agents)]:
     for n in re.findall(r"(\d+) (?:aturan|rules)", text):
-        check(int(n) == 38, f"rule total {n} in {name}, expected 38")
+        check(int(n) == 26, f"rule total {n} in {name}, expected 26")
 
 # --- Core invariants must not be weakened away. ---
 flat_skill = " ".join(skill.lower().split())
@@ -107,8 +135,14 @@ for phrase in ["buat kebohongan sulit", "kebenaran mudah dibuktikan",
                "kriteria sebelum kerja", "pemeriksa buta",
                "kritikus pencari kesalahan", "bukti, bukan klaim",
                "skor jujur per bagian", "cap putaran kritikus 3",
-               "tes regresi wajib gagal dulu"]:
+               "tes regresi wajib gagal dulu", "sha-256",
+               "kunci-kriteria.py", "kontradiksi", "lintas sesi",
+               "menjalankan ceknya sendiri", "berkas tugas",
+               "lock hilang", "hanya bila skrip sungguh tak ada"]:
     check(phrase in flat_skill, f"core invariant missing from SKILL.md: {phrase}")
+flat_appendix = " ".join(appendix.lower().split())
+check("kalimat, contoh, dan angka" in flat_appendix,
+      "appendix invariant missing: kalimat, contoh, dan angka")
 
 # --- Licence honesty: MIT plus the CC BY-NC-SA exception. ---
 check("MIT License" in licence and "Copyright" in licence,
@@ -130,6 +164,9 @@ check(re.search(r"^\s*run:\s*python3 scripts/cek-struktur\.py\s*$", ci, re.M) is
       "CI must run python3 scripts/cek-struktur.py")
 check(re.search(r"^\s*run:\s*python3 scripts/tes-cek-struktur\.py\s*$", ci, re.M) is not None,
       "CI must run python3 scripts/tes-cek-struktur.py")
+check(re.search(r"^\s*run:\s*python3 scripts/tes-kunci-kriteria\.py\s*$", ci, re.M) is not None,
+      "CI must run python3 scripts/tes-kunci-kriteria.py")
+check("PyYAML" in ci, "CI must install PyYAML for frontmatter validation")
 check("actions/workflows/ci.yml/badge.svg" in readme, "CI badge missing from README.md")
 
 # --- Secret and personal-identifier scan of every file. ---
@@ -192,5 +229,5 @@ if FAILURES:
     for failure in FAILURES:
         print("-", failure)
     sys.exit(1)
-print(f"Structure valid: version {version}, 38 rules, 18 appendix topics, "
+print(f"Structure valid: version {version}, 26 rules, 18 appendix topics, "
       f"{len(REQUIRED)} required files, secret scan clean.")

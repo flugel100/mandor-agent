@@ -1,8 +1,8 @@
 # Contributing
 
 Thanks for considering a contribution. This repository is a skill
-document plus one gate script; contributions are mostly wording,
-rules, and gate checks.
+document plus gate and hash scripts; contributions are mostly
+wording, rules, and gate checks.
 
 ## Ground rules
 
@@ -34,7 +34,10 @@ rules, and gate checks.
 4. Run the gate before pushing:
 
    ```bash
+   python3 -m pip install PyYAML
    python3 scripts/cek-struktur.py
+   python3 scripts/tes-cek-struktur.py
+   python3 scripts/tes-kunci-kriteria.py
    ```
 
 5. In the pull request, state what you verified and what you did

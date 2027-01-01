@@ -16,7 +16,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
+      - name: Pasang PyYAML
+        run: python3 -m pip install 'PyYAML==6.0.2'
       - name: Validasi struktur skill
         run: python3 scripts/cek-struktur.py
       - name: Tes gerbang
         run: python3 scripts/tes-cek-struktur.py
+      - name: Tes kunci kriteria
+        run: python3 scripts/tes-kunci-kriteria.py

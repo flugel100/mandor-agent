@@ -1,21 +1,22 @@
 # Lampiran Coding Mandor Agent
 
 Dibaca saat tugas coding. 18 topik disiplin coding, digabung atas
-keputusan pemilik 29-30 Des 2026 (mandor 1.5.1), ditulis ulang dengan
+keputusan pemilik 29-30 Des 2026 (mandor 1.5.2), ditulis ulang dengan
 kata sendiri dari bedah adamentwistle/fable-skills (MIT, commit
 23bf309) untuk topik 1 sampai 14, jonax1337/clean-code-skill
 (MIT, hak cipta Jonas Laux) untuk topik 15, 17, dan 18, dan
 See-Sol-Lab/private-house-code-v2.5 (CC BY-NC-SA 4.0,
 https://creativecommons.org/licenses/by-nc-sa/4.0/, hak cipta
 See-Sol-Lab) untuk topik 16; topik 16 nonkomersial, beratribusi,
-dan berbagi serupa sesuai lisensi itu, topik lain MIT. Inti tetap aturan 1–38 di SKILL.md; lampiran
+dan berbagi serupa sesuai lisensi itu, topik lain MIT. Inti tetap aturan 1–26 di SKILL.md; lampiran
 ini rincian caranya.
 
 1. **Rancang tes (test-design).** Tes menguji perilaku yang
    dijanjikan, bukan implementasi. Tes regresi gagal dulu di kode
-   lama (aturan 35). Waspada mock-echo: mock yang mengembalikan
-   persis yang diharapkan tidak membuktikan apa-apa. Satu tes satu
-   alasan gagal; nama tes menyebut perilaku dan syaratnya.
+   lama dan wajib mengikat jalur produksi (aturan 18). Waspada
+   mock-echo: mock yang mengembalikan persis yang diharapkan tidak
+   membuktikan apa-apa. Satu tes satu alasan gagal; nama tes
+   menyebut perilaku dan syaratnya.
 2. **Akar masalah (root-cause-debugging).** Reproduksi dulu,
    lalu hipotesis yang bisa dibantah, percobaan penentu yang
    membedakan hipotesis, bisect bila regresi. Perbaiki penyebab,
@@ -71,84 +72,51 @@ ini rincian caranya.
     bersama kodenya. Dokumen yang bertentangan dengan kode adalah
     bug salah satunya; tentukan mana yang benar, jangan biarkan
     keduanya. Versi disinkronkan di semua tempat yang menyebutnya.
-14. **Catatan konteks (context-checkpoint).** Bukan checkpoint
-    audit repo, itu tahap berikut dan belum ada. Tugas panjang
+14. **Catatan konteks (context-checkpoint).** Tugas panjang
     meninggalkan catatan keadaan: kriteria, yang sudah terbukti,
     yang belum, keputusan pemilik verbatim, dan langkah berikut,
     supaya sesi lain bisa lanjut tanpa menebak. Catatan kegagalan
     tidak dihapus (aturan 25).
-
 15. **Gaya rapi, humanis, profesional (clean-style).** Urutan
     menang bila gaya bertabrakan: benar dan terverifikasi dulu,
     lalu konvensi proyek dan idiom bahasa, lalu desain sederhana,
     terakhir heuristik buku. Nama menyebut maksud dalam kosakata
-    codebase; nilai yang maknanya tidak terbaca di tempat pakai
-    diberi nama. Fungsi mengerjakan satu hal pada satu tingkat
-    abstraksi dan terbaca dari atas ke bawah; fungsi pendek yang
-    jernih tidak dipecah jadi pembantu sekali pakai. Bentuk
-    langsung menang atas bentuk pintar: loop polos, cabang
-    eksplisit, nilai dihitung sekali lalu diteruskan. Komentar
-    menjelaskan kenapa, bukan mengulang kode atau menceritakan
-    edit. Satu fakta satu tempat: batas dan tabel yang sama tidak
-    disalin ke dua tempat yang harus dijaga sinkron. Satu jalur
-    error: masukan buruk sampai ke pembaca lewat mekanisme dan
-    format yang sudah dipakai proyek, menyebut operasi, masukan,
-    dan yang salah; kegagalan tidak ditelan dan tidak diubah jadi
-    nilai bawaan yang tampak berhasil.
+    codebase; nilai tak jelas diberi nama. Fungsi mengerjakan satu
+    hal pada satu tingkat abstraksi; fungsi pendek yang jernih
+    tidak dipecah jadi pembantu sekali pakai. Bentuk langsung
+    menang atas bentuk pintar. Komentar menjelaskan kenapa, bukan
+    mengulang kode. Satu fakta satu tempat. Satu jalur error yang
+    menyebut operasi, masukan, dan yang salah; kegagalan tidak
+    ditelan atau diubah jadi nilai bawaan yang tampak berhasil.
 16. **Kesederhanaan sebanding tugas (proportionate-simplicity).**
     Kerjakan yang diminta, jangan menambah bangunan di
-    sekelilingnya. Apa pun yang ditambahkan, entah baris kode,
-    berkas, lapisan, keadaan baru, jalur cadangan, atau proses
-    tambahan, wajib punya pekerjaan sekarang:
-    kebutuhan pemilik saat ini, kontrak yang sudah ada, kegagalan
-    yang teramati, atau risiko kredibel yang konkret. Alasan
-    "lebih aman", "best practice", atau "nanti mungkin perlu"
-    bukan bukti. Satu baris terbaca cukup, jangan buat hierarki
-    kelas; satu fungsi biasa cukup, jangan buat interface,
-    manager, adapter, atau factory. Jalur kedua hanya bila
-    dibenarkan kebutuhan kini, dan dinyatakan pemanggilnya,
-    urutan menangnya, perilaku gagalnya, dan syarat membuangnya
-    bila sementara. Pendek bukan tujuan: kode golf yang
-    mengorbankan keterbacaan, kemampuan debug, dan kemudahan
-    ubah dilarang. Kode yang digantikan dan yatim dibuang bila
-    tidak ada kewajiban kompatibilitas aktif. Perlindungan batas
-    nyata tetap utuh: auth, secret, masukan tak tepercaya,
-    tindakan destruktif, integritas data, dan kewajiban hukum
-    tidak dilemahkan demi sederhana.
-17. **Lingkup diff dan pakai ulang (diff-scope-reuse).** Baca
-    kode yang akan diubah, pemanggilnya, dan tesnya sebelum
-    menulis; cari dulu helper, tipe, konstanta, atau pola yang
-    sudah mengerjakan hal itu, karena duplikat yang lebih bagus
-    tetap duplikat. Permintaan dibaca harfiah: tiap kalimat,
-    contoh, dan angka adalah syarat. Sebelum mengganti atau
-    menulis ulang sesuatu, daftar perilaku hari ini: masukan yang
-    diterima, bawaan, urutan, pesan, dan tugas samping seperti
-    memangkas, mencatat, atau menutup; tiap butir bertahan atau
-    laporan menyebutnya hilang. Ubah yang dibutuhkan tugas;
-    bersihkan baris yang disentuh; masalah lain dinamai di
-    laporan, bukan diperbaiki diam-diam. Cacat yang sama di
-    fungsi tetangga hanya ikut diperbaiki bila koreksi kecil
-    yang sama menyembuhkannya, dengan tesnya sendiri dan
-    dinyatakan di laporan; selebihnya dinamai saja. Kode baru tinggal di tempat kode sejenisnya sudah
-    tinggal; tidak ada modul utils baru atau salinan _v2.
-    Tanda tangan publik dijaga stabil dan permukaan baru kecil:
-    yang hanya dipakai satu file tidak diekspor.
+    sekelilingnya. Apa pun yang ditambah (kode, berkas, lapisan,
+    jalur cadangan) wajib punya pekerjaan sekarang: kebutuhan
+    pemilik, kontrak aktif, kegagalan teramati, atau risiko
+    konkret — bukan alasan "nanti mungkin perlu". Satu fungsi
+    biasa cukup, jangan buat interface/manager/adapter/factory tak
+    perlu. Jalur kedua wajib menyebut pemanggil, urutan menang,
+    perilaku gagal, dan syarat membuangnya bila sementara. Kode
+    golf yang mengorbankan keterbacaan dilarang. Buang kode yatim;
+    tetap jaga batas nyata (auth, secret, masukan tak tepercaya,
+    tindakan destruktif, integritas data, kewajiban hukum).
+17. **Lingkup diff dan pakai ulang (diff-scope-reuse).** Baca kode
+    target, pemanggilnya, dan tesnya sebelum menulis; pakai ulang
+    helper/tipe/pola yang sudah ada. Permintaan dibaca harfiah: tiap kalimat, contoh, dan angka adalah syarat.
+    Sebelum menulis ulang, daftar perilaku saat ini agar tak ada
+    yang hilang diam-diam. Ubah yang dibutuhkan tugas saja; masalah
+    lain dinamai di laporan, bukan diperbaiki diam-diam. Cacat
+    serupa di fungsi tetangga hanya ikut diperbaiki bila koreksi
+    kecil yang sama menyembuhkannya, dengan tes sendiri dan
+    dicatat. Taruh kode baru di tempat sejenisnya; jangan buat
+    modul `utils` baru atau salinan `_v2`. Jaga tanda tangan
+    publik stabil dan permukaan ekspor minimal.
 18. **Telusuri jalan perubahan (walk-the-change).** Sesudah kode
-    tertulis, jalan yang relevan dilalui satu per satu: semua
-    pemakai lain yang dicari dari nama dan nilai, termasuk varian
-    massal, impor, terjadwal, klien lain, dan dokumen, karena
-    compiler tidak menemukan semuanya; langkah yang gagal, apa
-    yang tertinggal, apakah percobaan kedua bekerja tanpa
-    mengulang yang sudah lewat, dan yang lama hanya dihancurkan
-    sesudah yang baru terbukti baik; dua kali dan tak berurutan,
-    klik kedua, jalan terjadwal saat manual berjalan, jawaban
-    lama tiba sesudah yang baru; keadaan yang hidup lebih lama
-    dari alasannya, tiap cache, flag, dan draf dinamai peristiwa
-    yang mengubah sumbernya; tepi masukan, kosong, nol, satu,
-    duplikat, tepat di batas, satu melewati batas, dan yang dulu
-    diterima termasuk file lama tetap diterima. Kode hanya
-    ditambah di jalan yang sungguh bisa terjadi dan hasilnya
-    salah; jalan yang sudah salah karena sebab lain masuk
-    laporan. Diff dibaca ulang dari atas ke bawah sebelum
-    laporan: tiap baris berubah melayani tugas, tanpa keluaran
-    debug, kode mati, atau impor tak terpakai.
+    tertulis, telusuri jalur terkait: semua pemanggil (termasuk
+    varian massal, impor, terjadwal, klien lain, dan dokumen);
+    skenario gagal dan percobaan ulang (yang lama baru dihapus
+    sesudah yang baru terbukti baik); eksekusi ganda/tak berurutan;
+    masa hidup cache/flag/draf; dan tepi masukan (kosong, nol,
+    satu, duplikat, batas, dan format lama). Baca ulang diff dari
+    atas ke bawah sebelum melapor: tiap baris melayani tugas, tanpa
+    cetak debug, kode mati, atau impor tak terpakai.
