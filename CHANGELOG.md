@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.5.2 — 2027-01-01
+
+- Consolidated `SKILL.md` from 38 rules (~22.4 KB) to 26 sharper
+  rules without dropping any core principle or rule intent.
+  Mapping of every 1.5.1 rule to its 1.5.2 home:
+  1→1, 2→3, 3→3, 4→4, 5→5, 6→7, 7→8, 8→9, 9→10, 10→10, 11→4,
+  12→11, 13→12, 14→15, 15→15, 16→14, 17→16, 18→13, 19→12, 20→14,
+  21→21, 22→22, 23→23, 24→24, 25→25, 26→26, 27→16, 28→14, 29→6,
+  30→25, 31→23, 32→4, 33→17, 34→15, 35→18, 36→20, 37→19, 38→19.
+  New rule 2 handles contradictory owner requests.
+- Sharpened criteria-before-work: numbered, objectively checkable
+  criteria written before any work; contradictions detected at that
+  step; 1:1 match against session evidence at the end.
+- Added stdlib `scripts/kunci-kriteria.py` to seal numbered criteria
+  with SHA-256 before work, record artefact hashes after work,
+  verify afterwards, and log amendments with a reason. Heavy tier
+  must use it; reports show the hash. Tests live in
+  `scripts/tes-kunci-kriteria.py`.
+- Added explicit rule 2: detect conflict while writing criteria,
+  never silently resolve, keep literal text with a recorded
+  amendment when cheap/reversible, ask when costly/irreversible,
+  report the conflict first under bad news.
+- Added a fallback ladder for the blind checker (rule 15) when a
+  fresh subagent is unavailable, with a required technical reason.
+- Tightened tier thresholds (rule 17): the light patch-bump
+  exemption applies only to the skill version number itself, not
+  dependency or lockfile changes; lint/typecheck configuration is
+  its own heavy trigger; Makefile and CI action definitions stay
+  sensitive; per-file and per-goal 200-line / 20k-char caps remain.
+- Regression tests must fail when production code is reverted, not
+  only when a standalone helper is reverted (rule 18).
+- Frontmatter is now validated with PyYAML; broken YAML and
+  unquoted-colon descriptions are rejected.
+- Compact report template now includes the criteria hash and
+  amendment log.
+- Synced `references/lampiran-coding.md`, `AGENTS.md`, `README.md`,
+  CI, and the structure gate to version 1.5.2 and 26 rules.
+- Blind-checker first round found hash-script holes (subset
+  `cek`, amend artefact wipe) and dropped safeguards (cross-session
+  accumulation, checker re-run, task-file verbatim asks, literal
+  sentence/example/number). Those were confirmed and fixed.
+- Second checker round restored ask-accumulation inheritance,
+  mandatory session checks when tooling exists, binding-hash
+  wording after amendment, gate locks for restored phrases, and
+  refusal to drop numbered criteria without `--longgar`.
+- Planted-defect bench and active-repo audit checkpoint remain
+  unfinished; the hash gate script is now present.
+
 ## 1.5.1 — 2026-12-30
 
 - Gate fixes, nothing loosened. `.env`, `.env.*`, and `.envrc` are now

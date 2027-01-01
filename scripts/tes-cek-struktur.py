@@ -86,10 +86,10 @@ class GateTest(unittest.TestCase):
             "secret-shaped string")
 
     def test_last_rule_cannot_be_emptied(self):
-        self.assert_fails(empty_item("SKILL.md", 38), "rule 38")
+        self.assert_fails(empty_item("SKILL.md", 26), "rule 26")
 
     def test_rule_before_heading_cannot_be_emptied(self):
-        self.assert_fails(empty_item("SKILL.md", 32), "rule 32")
+        self.assert_fails(empty_item("SKILL.md", 19), "rule 19")
 
     def test_last_topic_cannot_be_emptied(self):
         self.assert_fails(empty_item("references/lampiran-coding.md", 18),
@@ -142,6 +142,45 @@ class GateTest(unittest.TestCase):
                 "  contents: read\n",
                 "  contents: read\n  id-token: write\n"))
         self.assert_fails(mutate, "CI permissions")
+
+
+
+    def test_frontmatter_unquoted_colon_rejected(self):
+        def mutate(repo):
+            path = repo / "SKILL.md"
+            text = path.read_text(encoding="utf-8")
+            new_text, count = re.subn(
+                r"^description: .*$",
+                "description: Lead verification skill: unquoted colon breaks YAML parsers for AI agents everywhere.",
+                text, count=1, flags=re.M)
+            assert count == 1
+            path.write_text(new_text, encoding="utf-8")
+        self.assert_fails(mutate, "not valid YAML")
+
+    def test_frontmatter_unclosed_quote_rejected(self):
+        def mutate(repo):
+            path = repo / "SKILL.md"
+            text = path.read_text(encoding="utf-8")
+            new_text, count = re.subn(
+                r"^description: .*$",
+                'description: "Lead verification skill with an unclosed quote that is long enough to pass the thin-description length check if parsing were skipped.',
+                text, count=1, flags=re.M)
+            assert count == 1
+            path.write_text(new_text, encoding="utf-8")
+        self.assert_fails(mutate, "not valid YAML")
+
+    def test_kunci_kriteria_script_required(self):
+        def mutate(repo):
+            (repo / "scripts/kunci-kriteria.py").unlink()
+        self.assert_fails(mutate, "required file missing: scripts/kunci-kriteria.py")
+
+    def test_ci_hash_test_step_removed_rejected(self):
+        def mutate(repo):
+            path = repo / ".github/workflows/ci.yml"
+            path.write_text(path.read_text().replace(
+                "      - name: Tes kunci kriteria\n"
+                "        run: python3 scripts/tes-kunci-kriteria.py\n", ""))
+        self.assert_fails(mutate, "tes-kunci-kriteria")
 
 
 if __name__ == "__main__":

@@ -1,52 +1,63 @@
-# AGENTS.md — Mandor Agent 1.5.1, 38 rules
+# AGENTS.md — Mandor Agent 1.5.2, 26 rules
 
 For any agent reading this file, whatever model you are: the skill
-in `SKILL.md` in this repository is the always-on lead skill. Read
-that file in full before working, and run every other skill inside
-its verification frame. In short:
+in `SKILL.md` in this repository is the lead verification skill.
+Load and read it in full at the start of every task (if your
+platform does not load it automatically), and run every other skill
+inside its verification frame. In short:
 
-- The supervisor is at least as capable as the worker; planning and
-  checking use the strongest available model.
-- Done-criteria are written before work; the standard never moves
-  after the result.
-- Evidence from this session, not memory. A failed tool result is
-  not an observation. A "there is no X" claim needs two different
-  searches.
-- Layered verification: automated tests, a fresh blind checker for
-  heavy coding (a different model family only on the owner's order,
-  after a secret scan; light coding gets related tests plus a
-  hostile diff re-read), an adversarial critic, and side-by-side
-  comparison against the reference.
-- Done means zero confirmed critical/major findings, minor/nit
-  findings recorded, and verification run after the last edit.
-  Exercise the behaviour, not just the types.
-- Report result first, bad news first, evidence not claims, honest
-  per-part scores. Failures are recorded, never quietly deleted.
-- The owner is the final checker; work the owner has not tested is
-  reported as not yet owner-tested.
-- Hierarchy: safety guardrails, law, and system rules; then the
-  owner's explicit instructions within their scope; then this
-  skill. The owner's secrets stay fully protected.
-- Coding: heavy verification is mandatory for 3+ accumulated files
-  per goal, sensitive files including agent instruction documents,
-  test weakening, typecheck/lint configuration, .gitignore, feature
-  flags, or large single-file impact, checked by a fresh subagent
-  without worker context; regression tests fail first on the old
-  code; the owner's exact words are locked for large tasks; critic
-  findings use the standard format; major findings and above are
-  rebutted by a second fresh checker, zero-finding heavy rounds are
-  audited, the critic is capped at 3 rounds, extensions are explicit
-  per round from the owner and recorded without resetting the
-  count, and critical-fix verification counts as the next round;
-  a two-round plateau or hitting the cap without passing the gate
-  means stop and ask the owner. The 18 coding-discipline topics are
-  in `references/lampiran-coding.md`.
-- Heavy work outside coding (official documents to upload, videos
-  to post, submissions, messages to others, money or data at stake)
-  uses the same fresh blind checker, finding format, rebuttal,
-  zero/minor audit, and 3-round cap. Doubtful classification
-  outside coding escalates to heavy, never to light. Internal
-  drafts that are not sent and change nothing may stay light:
-  hostile self-check plus a not-yet-owner-tested label.
+- **Supervisor >= worker:** planning and checking use the strongest
+  available model.
+- **Criteria before work:** write numbered, objectively checkable
+  done-criteria before any work, seal them with SHA-256
+  (`scripts/kunci-kriteria.py` on the heavy tier), match them 1:1
+  against evidence, and never shift standards after the result
+  without a logged amendment (owner approval if it loosens).
+- **Handle contradictions openly:** if the owner's content and
+  stated criteria conflict, never silently pick or rewrite; state
+  the conflict first under bad news, preserve the literal request
+  with a recorded amendment (only for conflicts found while writing
+  criteria) and offer a correction option when cheap/reversible, or
+  ask when costly/irreversible.
+- **Evidence from this session, not memory:** a failed tool result
+  is not an observation; "there is no X" needs two different
+  searches; check other sessions/handover logs when those tools
+  exist, otherwise record that absence as residual risk.
+- **Tiered verification:**
+  - *Light* (1–2 non-sensitive files — ordinary README/CHANGELOG, or
+    a patch bump only when the change is the skill version number
+    itself, not a dependency or lockfile — or unsent internal
+    drafts): related tests passing (must be written if missing;
+    substitute only with owner approval or escalate to heavy) +
+    hostile diff re-read by the supervisor, stating residual bias.
+  - *Heavy* (3+ changed files including docs; any doc promising
+    behaviour, containing human instructions, or agent-instruction
+    docs; >200 lines or >20k chars per file OR accumulated per goal;
+    core business logic; sensitive areas like auth/secrets/payments/
+    migrations/CI/feature flags/dependency manifests & lockfiles/
+    lint/typecheck config/submodules/executables/test weakening; or
+    external/official non-coding outputs): seal and verify criteria
+    hashes, then a fresh blind checker acting as adversarial critic
+    (with criteria amendment log and hash manifest verified against
+    the repo) + full project gates after the last edit.
+- **Blind checker fallback ladder:** if a fresh subagent is
+  unavailable, (a) launch a separate fresh agent/session via the
+  coordinator with a blind package; (b) if that is also impossible,
+  stop claiming gate-pass, state the technical reason neither was
+  available in the report, and hand the decision to the owner.
+- **Regression tests must fail first** on the old code and must
+  bind the production call site, not only a standalone helper.
+- **Critic format, rebuttal, and 3-round cap:** `major`+ findings
+  are rebutted by a second fresh checker; zero/minor heavy rounds
+  get a short second-checker audit; max 3 critic rounds (plateau or
+  cap means stop and ask the owner; extensions do not reset rounds).
+- **Honest reporting:** result first, bad news first, compact
+  criteria-vs-evidence table, discounted per-part scores, failures
+  never deleted, and **"passed the gate, not yet owner-tested"**
+  until the owner tests or approves.
+- **Hierarchy:** safety guardrails, law, and system rules; then the
+  owner's explicit instructions within scope; then this skill; then
+  other skills. Coding discipline details (18 topics) live in
+  `references/lampiran-coding.md`.
 
-The full text of all 38 rules is in `SKILL.md`.
+The full text of all 26 rules is in `SKILL.md`.
